@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Red WAN · Lima ↔ Santiago</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#070c18;
+  --s1:#0e1525;
+  --s2:#141d30;
+  --s3:#1c2640;
+  --border:rgba(255,255,255,0.07);
+  --border2:rgba(255,255,255,0.13);
+  --text:#eef2fa;
+  --muted:#6b7a99;
+  --muted2:#9aaac8;
+  --orange:#f97316;
+  --blue:#3b82f6;
+  --green:#22c55e;
+  --purple:#a855f7;
+  --red:#ef4444;
+  --yellow:#eab308;
+  --teal:#06b6d4;
+}
+html,body{height:100%;overflow:hidden;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ── CANVAS PARTÍCULAS ── */
+#bgCanvas{
+  position:fixed;inset:0;
+  width:100%;height:100%;
+  pointer-events:none;
+  z-index:0;
+  opacity:0.35;
+}
+
+/* ── SLIDES WRAP ── */
+.deck{
+  position:fixed;inset:0;
+  overflow:hidden;
+  z-index:1;
+}
+.slides{
+  display:flex;
+  flex-direction:column;
+  transition:transform 0.65s cubic-bezier(0.77,0,0.18,1);
+  will-change:transform;
+}
+.slide{
+  width:100vw;
+  height:100vh;
+  flex-shrink:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:clamp(60px,8vh,90px) clamp(16px,4vw,60px) clamp(40px,6vh,70px);
+  position:relative;
+  overflow:hidden;
+}
+
+/* ── NAV ── */
+.nav{
+  position:fixed;
+  top:0;left:0;right:0;
+  z-index:200;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:clamp(10px,2vh,16px) clamp(16px,4vw,40px);
+  background:rgba(7,12,24,0.88);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+}
+.nav-logo{
+  font-size:clamp(11px,1.2vw,14px);
+  font-weight:700;
+  color:var(--orange);
+  letter-spacing:.1em;
+  text-transform:uppercase;
+}
+.nav-right{
+  display:flex;
+  align-items:center;
+  gap:clamp(12px,2vw,24px);
+}
+.nav-counter{
+  font-size:clamp(11px,1vw,13px);
+  color:var(--muted);
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+}
+.nav-dots{
+  display:flex;
+  gap:clamp(4px,0.5vw,7px);
+  align-items:center;
+}
+.dot{
+  width:clamp(6px,0.7vw,9px);
+  height:clamp(6px,0.7vw,9px);
+  border-radius:50%;
+  background:rgba(255,255,255,0.12);
+  cursor:pointer;
+  transition:all .3s;
+  border:1px solid transparent;
+}
+.dot.active{
+  background:var(--orange);
+  transform:scale(1.5);
+  box-shadow:0 0 8px rgba(249,115,22,.6);
+}
+.dot.done{
+  background:var(--green);
+  box-shadow:0 0 6px rgba(34,197,94,.4);
+}
+
+/* ── SLIDE LABEL ── */
+.label{
+  position:absolute;
+  top:clamp(56px,9vh,80px);
+  left:50%;
+  transform:translateX(-50%);
+  font-size:clamp(9px,1vw,11px);
+  font-weight:700;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--orange);
+  opacity:.8;
+  white-space:nowrap;
+}
+
+/* ── TYPOGRAPHY ── */
+.h1{
+  font-size:clamp(28px,6vw,80px);
+  font-weight:800;
+  text-align:center;
+  line-height:1.05;
+  letter-spacing:-.02em;
+  margin-bottom:clamp(8px,1.5vh,16px);
+}
+.h1 em{font-style:normal;color:var(--orange);}
+.sub{
+  font-size:clamp(13px,1.6vw,20px);
+  color:var(--muted2);
+  text-align:center;
+  max-width:min(600px,90vw);
+  line-height:1.65;
+  margin-bottom:clamp(20px,4vh,40px);
+}
+
+/* ── CARDS ── */
+.card{
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:clamp(12px,1.5vw,20px);
+  padding:clamp(14px,2vh,24px) clamp(16px,2vw,28px);
+}
+.card-accent{
+  border-color:rgba(249,115,22,.25);
+  background:linear-gradient(135deg,rgba(249,115,22,.06),rgba(249,115,22,.02));
+}
+
+/* ── CITY PAIR (slide 1) ── */
+.city-pair{
+  display:flex;
+  gap:clamp(10px,2vw,24px);
+  align-items:stretch;
+  justify-content:center;
+  width:100%;
+  max-width:min(940px,96vw);
+  flex-wrap:wrap;
+}
+.city-card{
+  flex:1;
+  min-width:min(220px,100%);
+  max-width:380px;
+}
+.city-title{
+  font-size:clamp(11px,1.1vw,13px);
+  font-weight:700;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:clamp(10px,1.5vh,16px);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.floors{display:flex;flex-direction:column;gap:clamp(5px,.8vh,8px);}
+.floor{
+  display:flex;
+  align-items:center;
+  gap:clamp(8px,1vw,14px);
+  background:var(--s2);
+  border-radius:clamp(8px,1vw,12px);
+  padding:clamp(8px,1.2vh,14px) clamp(10px,1.5vw,16px);
+  border:1px solid var(--border);
+  transition:transform .2s,border-color .2s;
+  position:relative;
+  overflow:hidden;
+}
+.floor::before{
+  content:'';
+  position:absolute;
+  left:0;top:0;bottom:0;
+  width:3px;
+  border-radius:12px 0 0 12px;
+}
+.f-o::before{background:var(--orange);}
+.f-b::before{background:var(--blue);}
+.f-g::before{background:var(--green);}
+.f-p::before{background:var(--purple);}
+.floor:hover{transform:translateX(5px);border-color:var(--border2);}
+.floor-ico{font-size:clamp(18px,2.2vw,26px);flex-shrink:0;}
+.floor-info{flex:1;min-width:0;}
+.floor-name{font-size:clamp(11px,1.1vw,14px);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.floor-detail{font-size:clamp(9px,.9vw,11px);color:var(--muted);margin-top:2px;}
+.floor-tag{
+  font-size:clamp(8px,.8vw,10px);
+  font-weight:700;
+  padding:clamp(2px,.3vh,4px) clamp(6px,.8vw,10px);
+  border-radius:20px;
+  background:rgba(255,255,255,.06);
+  color:var(--muted);
+  flex-shrink:0;
+  white-space:nowrap;
+}
+
+/* WAN MIDDLE */
+.wan-mid{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(4px,.8vh,8px);
+  padding:0 clamp(4px,.8vw,10px);
+  flex-shrink:0;
+}
+.wan-tube{
+  width:3px;
+  height:clamp(40px,7vh,80px);
+  border-radius:3px;
+  position:relative;
+  overflow:visible;
+}
+.wan-tube-main{background:linear-gradient(to bottom,var(--blue),var(--orange));}
+.wan-tube-back{background:linear-gradient(to bottom,var(--yellow),var(--orange));opacity:.5;}
+.pkt{
+  width:clamp(6px,.8vw,10px);
+  height:clamp(6px,.8vw,10px);
+  border-radius:50%;
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  animation:fallpkt 1.6s linear infinite;
+}
+.pkt-b{background:var(--blue);box-shadow:0 0 8px var(--blue);}
+.pkt-o{background:var(--orange);box-shadow:0 0 8px var(--orange);}
+.pkt-g{background:var(--green);box-shadow:0 0 8px var(--green);}
+@keyframes fallpkt{
+  0%{top:0;opacity:1;}
+  80%{opacity:1;}
+  100%{top:100%;opacity:0;}
+}
+.wan-badge{
+  font-size:clamp(8px,.8vw,10px);
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.12em;
+  color:var(--orange);
+  background:rgba(249,115,22,.1);
+  border:1px solid rgba(249,115,22,.2);
+  border-radius:20px;
+  padding:3px 8px;
+}
+
+/* ── ANALOGY GRID ── */
+.agrid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(clamp(140px,18vw,200px),1fr));
+  gap:clamp(10px,1.5vw,16px);
+  width:100%;
+  max-width:min(820px,96vw);
+}
+.acard{
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:clamp(12px,1.5vw,18px);
+  padding:clamp(16px,2.5vh,28px) clamp(14px,2vw,22px);
+  text-align:center;
+  transition:transform .2s,border-color .2s,box-shadow .2s;
+}
+.acard:hover{
+  transform:translateY(-5px);
+  border-color:var(--border2);
+  box-shadow:0 12px 32px rgba(0,0,0,.4);
+}
+.acard-ico{font-size:clamp(32px,4vw,52px);margin-bottom:clamp(8px,1.2vh,14px);display:block;}
+.acard-title{font-size:clamp(12px,1.3vw,16px);font-weight:700;margin-bottom:clamp(4px,.6vh,8px);}
+.acard-desc{font-size:clamp(10px,1vw,13px);color:var(--muted2);line-height:1.55;}
+
+/* ── FLOW ROW ── */
+.flow{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(6px,1vw,12px);
+  flex-wrap:wrap;
+  max-width:min(760px,96vw);
+  width:100%;
+}
+.fnode{
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:clamp(10px,1.2vw,14px);
+  padding:clamp(10px,1.5vh,16px) clamp(12px,1.8vw,20px);
+  text-align:center;
+  min-width:clamp(80px,10vw,120px);
+}
+.fnode-ico{font-size:clamp(20px,2.5vw,32px);margin-bottom:clamp(4px,.6vh,8px);}
+.fnode-name{font-size:clamp(10px,1vw,13px);font-weight:600;}
+.fnode-sub{font-family:monospace;font-size:clamp(9px,.85vw,11px);color:var(--muted);margin-top:3px;}
+.farrow{font-size:clamp(16px,2vw,26px);color:var(--green);}
+.fbadge{
+  background:rgba(34,197,94,.1);
+  border:1px solid rgba(34,197,94,.3);
+  border-radius:10px;
+  padding:clamp(8px,1.2vh,12px) clamp(12px,1.8vw,18px);
+  font-size:clamp(10px,1vw,13px);
+  font-weight:700;
+  color:var(--green);
+  white-space:nowrap;
+}
+
+/* ── MAN VISUAL ── */
+.man-box{
+  display:flex;
+  align-items:center;
+  gap:clamp(8px,2vw,20px);
+  max-width:min(660px,96vw);
+  width:100%;
+  flex-wrap:wrap;
+  justify-content:center;
+}
+.man-city{
+  display:flex;
+  flex-direction:column;
+  gap:clamp(5px,.8vh,8px);
+  flex:1;
+  min-width:min(180px,45%);
+}
+.man-city-label{
+  font-size:clamp(10px,1vw,12px);
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.1em;
+  color:var(--muted);
+  margin-bottom:2px;
+}
+.man-floor{
+  border-radius:clamp(7px,.9vw,10px);
+  padding:clamp(8px,1.2vh,12px) clamp(10px,1.5vw,16px);
+  font-size:clamp(11px,1.1vw,14px);
+  font-weight:600;
+  border:1px solid;
+}
+.mf-o{background:rgba(249,115,22,.09);border-color:rgba(249,115,22,.3);}
+.mf-b{background:rgba(59,130,246,.09);border-color:rgba(59,130,246,.3);}
+.mf-g{background:rgba(34,197,94,.09);border-color:rgba(34,197,94,.3);}
+.mf-p{background:rgba(168,85,247,.09);border-color:rgba(168,85,247,.3);}
+.man-lift{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:clamp(4px,.6vh,6px);
+  flex-shrink:0;
+}
+.man-line{
+  width:2px;
+  height:clamp(20px,3vh,36px);
+  background:rgba(59,130,246,.35);
+  border-radius:2px;
+}
+.man-lift-ico{font-size:clamp(20px,2.5vw,32px);}
+.man-lift-label{
+  font-size:clamp(8px,.8vw,10px);
+  font-weight:700;
+  color:var(--blue);
+  text-transform:uppercase;
+  letter-spacing:.1em;
+}
+
+/* ── ROAD SCENE ── */
+.road-scene{
+  max-width:min(720px,96vw);
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  gap:clamp(14px,2vh,20px);
+}
+.road-row{
+  display:flex;
+  align-items:center;
+  gap:clamp(8px,1.5vw,16px);
+  flex-wrap:wrap;
+  justify-content:center;
+}
+.city-node{
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:clamp(12px,1.5vw,16px);
+  padding:clamp(14px,2vh,22px) clamp(16px,2.5vw,28px);
+  text-align:center;
+  flex-shrink:0;
+}
+.city-node-ico{font-size:clamp(28px,4vw,44px);margin-bottom:clamp(4px,.6vh,8px);}
+.city-node-name{font-size:clamp(13px,1.5vw,18px);font-weight:700;}
+.city-node-sub{font-size:clamp(9px,.9vw,11px);color:var(--muted);margin-top:3px;font-family:monospace;}
+.roads-col{
+  flex:1;
+  min-width:min(180px,50%);
+  display:flex;
+  flex-direction:column;
+  gap:clamp(6px,.9vh,10px);
+}
+.road{
+  display:flex;
+  align-items:center;
+  gap:clamp(8px,1.2vw,12px);
+  background:var(--s2);
+  border-radius:clamp(8px,1vw,12px);
+  padding:clamp(9px,1.3vh,14px) clamp(12px,1.8vw,18px);
+  border:1px solid var(--border);
+  transition:all .4s;
+  position:relative;
+  overflow:hidden;
+}
+.road-main{border-color:rgba(59,130,246,.35);}
+.road-back{border-color:rgba(234,179,8,.18);opacity:.6;}
+.road-cut{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.05);}
+.road-live{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.05);opacity:1!important;}
+.road-dot{
+  width:clamp(6px,.8vw,9px);
+  height:clamp(6px,.8vw,9px);
+  border-radius:50%;
+  flex-shrink:0;
+}
+.road-main .road-dot{background:var(--blue);}
+.road-back .road-dot{background:var(--yellow);}
+.road-cut .road-dot{background:var(--red);}
+.road-live .road-dot{background:var(--green);}
+.road-lbl{font-size:clamp(10px,1vw,13px);font-weight:600;flex:1;}
+.road-tag{
+  font-size:clamp(8px,.8vw,10px);
+  font-weight:700;
+  padding:clamp(2px,.3vh,4px) clamp(6px,.8vw,10px);
+  border-radius:20px;
+  white-space:nowrap;
+}
+.road-main .road-tag{background:rgba(59,130,246,.15);color:var(--blue);}
+.road-back .road-tag{background:rgba(234,179,8,.1);color:var(--yellow);}
+.road-cut .road-tag{background:rgba(239,68,68,.15);color:var(--red);}
+.road-live .road-tag{background:rgba(34,197,94,.15);color:var(--green);}
+.pkt-slide{
+  width:clamp(7px,.9vw,11px);
+  height:clamp(7px,.9vw,11px);
+  border-radius:50%;
+  position:absolute;
+  top:50%;
+  transform:translateY(-50%);
+  animation:slidepkt 1.4s linear infinite;
+}
+.road-main .pkt-slide{background:var(--blue);box-shadow:0 0 6px var(--blue);}
+.road-live .pkt-slide{background:var(--green);box-shadow:0 0 6px var(--green);}
+@keyframes slidepkt{
+  0%{left:4%;opacity:1;}
+  85%{opacity:1;}
+  100%{left:92%;opacity:0;}
+}
+
+/* ── DNS STEPS ── */
+.dns-list{
+  display:flex;
+  flex-direction:column;
+  gap:clamp(8px,1.2vh,12px);
+  max-width:min(640px,96vw);
+  width:100%;
+}
+.dns-step{
+  display:flex;
+  align-items:center;
+  gap:clamp(10px,1.5vw,18px);
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:clamp(10px,1.2vw,14px);
+  padding:clamp(12px,1.8vh,18px) clamp(14px,2vw,22px);
+}
+.dns-num{
+  width:clamp(26px,3vw,36px);
+  height:clamp(26px,3vw,36px);
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:clamp(11px,1.1vw,14px);
+  font-weight:700;
+  flex-shrink:0;
+}
+.dns-ico{font-size:clamp(18px,2.2vw,28px);flex-shrink:0;}
+.dns-txt{font-size:clamp(11px,1.1vw,14px);color:var(--muted2);line-height:1.5;flex:1;}
+.dns-txt strong{color:var(--text);}
+
+/* ── HSRP ── */
+.hsrp-wrap{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:clamp(12px,2vh,20px);
+  max-width:min(580px,96vw);
+  width:100%;
+}
+.hsrp-row{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(10px,2vw,22px);
+  width:100%;
+}
+.rbox{
+  background:var(--s1);
+  border:2px solid var(--border);
+  border-radius:clamp(12px,1.5vw,18px);
+  padding:clamp(14px,2.2vh,24px) clamp(16px,2.5vw,26px);
+  text-align:center;
+  flex:1;
+  max-width:clamp(130px,18vw,180px);
+  transition:all .45s ease;
+}
+.rbox-active{border-color:var(--green);box-shadow:0 0 22px rgba(34,197,94,.18);}
+.rbox-standby{border-color:var(--yellow);opacity:.75;}
+.rbox-dead{border-color:var(--red)!important;opacity:.28!important;box-shadow:none!important;}
+.rbox-hero{border-color:var(--green);box-shadow:0 0 28px rgba(34,197,94,.28);opacity:1!important;}
+.rbox-ico{font-size:clamp(28px,3.5vw,44px);margin-bottom:clamp(6px,.9vh,12px);}
+.rbox-name{font-size:clamp(11px,1.1vw,14px);font-weight:600;}
+.rbox-st{
+  display:inline-block;
+  font-size:clamp(9px,.85vw,11px);
+  font-weight:700;
+  padding:clamp(2px,.3vh,4px) clamp(6px,.8vw,10px);
+  border-radius:20px;
+  margin-top:clamp(4px,.6vh,8px);
+}
+.st-active{background:rgba(34,197,94,.15);color:var(--green);}
+.st-standby{background:rgba(234,179,8,.15);color:var(--yellow);}
+.st-fail{background:rgba(239,68,68,.15);color:var(--red);}
+.st-hero{background:rgba(34,197,94,.15);color:var(--green);}
+.rbox-pri{font-size:clamp(9px,.85vw,11px);color:var(--muted);margin-top:4px;}
+.hsrp-mid{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  flex-shrink:0;
+}
+.hsrp-arr{
+  font-size:clamp(20px,2.5vw,30px);
+  color:var(--muted);
+  transition:color .4s;
+}
+.hsrp-arr.lit{color:var(--green);}
+.hsrp-midlbl{font-size:clamp(8px,.8vw,10px);color:var(--muted);font-weight:600;text-align:center;max-width:60px;line-height:1.3;}
+.vip-box{
+  background:var(--s2);
+  border:1px solid var(--border);
+  border-radius:clamp(10px,1.2vw,14px);
+  padding:clamp(12px,1.8vh,18px) clamp(16px,2.5vw,24px);
+  text-align:center;
+  width:100%;
+}
+.vip-label{font-size:clamp(10px,1vw,12px);color:var(--muted);font-weight:600;}
+.vip-addr{font-size:clamp(18px,2.5vw,28px);font-weight:700;font-family:monospace;margin-top:4px;}
+.vip-sub{font-size:clamp(9px,.9vw,11px);color:var(--muted);margin-top:4px;line-height:1.4;}
+.hsrp-msg{
+  font-size:clamp(11px,1.1vw,14px);
+  color:var(--muted2);
+  text-align:center;
+  min-height:1.6em;
+  max-width:min(480px,94vw);
+  line-height:1.5;
+  padding:0 clamp(8px,2vw,16px);
+}
+
+/* ── WI-FI ── */
+.wifi-row{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(8px,1.5vw,16px);
+  flex-wrap:wrap;
+  max-width:min(760px,96vw);
+  width:100%;
+  margin-bottom:clamp(16px,2.5vh,28px);
+}
+.wdev{
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:clamp(10px,1.2vw,14px);
+  padding:clamp(12px,1.8vh,20px) clamp(14px,2vw,22px);
+  text-align:center;
+  min-width:clamp(90px,12vw,130px);
+  flex-shrink:0;
+}
+.wdev-ico{font-size:clamp(24px,3.2vw,38px);margin-bottom:clamp(5px,.8vh,10px);}
+.wdev-name{font-size:clamp(10px,1vw,13px);font-weight:600;}
+.wdev-sub{font-size:clamp(8px,.8vw,10px);color:var(--muted);margin-top:3px;}
+.warr{font-size:clamp(18px,2.2vw,26px);color:var(--muted2);}
+.waves{position:relative;width:clamp(44px,6vw,64px);height:clamp(44px,6vw,64px);display:flex;align-items:center;justify-content:center;margin:0 auto clamp(5px,.8vh,10px);}
+.wave{
+  position:absolute;
+  border:2px solid var(--blue);
+  border-radius:50%;
+  opacity:0;
+  animation:rpl 2s ease-out infinite;
+}
+.wave:nth-child(1){width:30%;height:30%;animation-delay:0s;}
+.wave:nth-child(2){width:60%;height:60%;animation-delay:.4s;}
+.wave:nth-child(3){width:90%;height:90%;animation-delay:.8s;}
+@keyframes rpl{0%{transform:scale(.8);opacity:.8;}100%{transform:scale(1.5);opacity:0;}}
+.wave-ico{font-size:clamp(18px,2.2vw,26px);position:relative;z-index:1;}
+
+/* ── SUMMARY GRID ── */
+.sgrid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(clamp(120px,15vw,160px),1fr));
+  gap:clamp(8px,1.2vw,14px);
+  max-width:min(840px,96vw);
+  width:100%;
+}
+.scard{
+  background:var(--s1);
+  border:1px solid var(--border);
+  border-radius:clamp(10px,1.2vw,14px);
+  padding:clamp(14px,2vh,20px) clamp(14px,2vw,18px);
+  display:flex;
+  flex-direction:column;
+  gap:clamp(5px,.7vh,8px);
+  transition:transform .2s,border-color .2s;
+}
+.scard:hover{transform:translateY(-4px);border-color:var(--border2);}
+.scard-ico{font-size:clamp(22px,2.8vw,34px);}
+.scard-title{font-size:clamp(11px,1.1vw,14px);font-weight:600;color:var(--muted2);}
+.scard-num{font-size:clamp(20px,3vw,36px);font-weight:800;color:var(--green);}
+.scard-sub{font-size:clamp(9px,.85vw,11px);color:var(--muted);line-height:1.4;}
+
+/* ── BUTTON ── */
+.btn{
+  background:var(--orange);
+  color:#fff;
+  border:none;
+  padding:clamp(10px,1.5vh,14px) clamp(22px,3vw,32px);
+  border-radius:40px;
+  font-size:clamp(12px,1.2vw,15px);
+  font-weight:700;
+  cursor:pointer;
+  transition:transform .15s,box-shadow .15s;
+  letter-spacing:.03em;
+  margin-top:clamp(12px,2vh,20px);
+  flex-shrink:0;
+}
+.btn:hover{transform:scale(1.05);box-shadow:0 6px 20px rgba(249,115,22,.35);}
+.btn:active{transform:scale(.97);}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none;}
+
+/* ── STATUS BADGE ── */
+.status-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:clamp(5px,.7vw,8px);
+  padding:clamp(6px,1vh,10px) clamp(14px,2vw,20px);
+  border-radius:40px;
+  font-size:clamp(11px,1.1vw,14px);
+  font-weight:700;
+  background:rgba(34,197,94,.1);
+  color:var(--green);
+  border:1px solid rgba(34,197,94,.2);
+  margin-top:clamp(8px,1.2vh,14px);
+}
+.pulse{
+  width:clamp(6px,.7vw,8px);
+  height:clamp(6px,.7vw,8px);
+  border-radius:50%;
+  background:var(--green);
+  animation:blk 1.5s ease-in-out infinite;
+}
+@keyframes blk{0%,100%{opacity:1;}50%{opacity:.2;}}
+
+/* ── NAV HINT ── */
+.hint{
+  position:absolute;
+  bottom:clamp(16px,3vh,28px);
+  left:50%;
+  transform:translateX(-50%);
+  font-size:clamp(18px,2.5vw,28px);
+  color:var(--muted);
+  animation:bob 2s ease-in-out infinite;
+  cursor:pointer;
+  user-select:none;
+  opacity:.55;
+}
+@keyframes bob{
+  0%,100%{transform:translateX(-50%) translateY(0);}
+  50%{transform:translateX(-50%) translateY(7px);}
+}
+
+/* ── SLIDE BG ACCENTS ── */
+.s0::after,.s1::after,.s2::after,.s3::after,.s4::after,.s5::after,.s6::after,.s7::after{
+  content:'';
+  position:absolute;
+  pointer-events:none;
+  border-radius:50%;
+  filter:blur(80px);
+  z-index:-1;
+}
+.s0::after{width:min(500px,80vw);height:min(500px,80vw);top:-10%;left:-5%;background:radial-gradient(circle,rgba(249,115,22,.07),transparent 70%);}
+.s1::after{width:min(500px,80vw);height:min(500px,80vw);top:10%;right:-10%;background:radial-gradient(circle,rgba(59,130,246,.07),transparent 70%);}
+.s2::after{width:min(500px,80vw);height:min(500px,80vw);bottom:-10%;left:50%;transform:translateX(-50%);background:radial-gradient(circle,rgba(59,130,246,.08),transparent 70%);}
+.s3::after{width:min(500px,80vw);height:min(500px,80vw);top:5%;left:-10%;background:radial-gradient(circle,rgba(34,197,94,.06),transparent 70%);}
+.s4::after{width:min(500px,80vw);height:min(500px,80vw);bottom:-5%;right:-5%;background:radial-gradient(circle,rgba(168,85,247,.07),transparent 70%);}
+.s5::after{width:min(600px,80vw);height:min(600px,80vw);top:5%;left:50%;transform:translateX(-50%);background:radial-gradient(circle,rgba(234,179,8,.06),transparent 70%);}
+.s6::after{width:min(500px,80vw);height:min(500px,80vw);bottom:-5%;right:5%;background:radial-gradient(circle,rgba(59,130,246,.07),transparent 70%);}
+.s7::after{width:min(600px,80vw);height:min(600px,80vw);top:10%;left:-5%;background:radial-gradient(circle,rgba(34,197,94,.08),transparent 70%);}
+
+/* ── RESPONSIVE TWEAKS ── */
+@media(max-width:600px){
+  .city-pair{gap:8px;}
+  .wan-mid{display:none;}
+  .hsrp-row{gap:8px;}
+  .rbox{max-width:clamp(110px,42vw,150px);padding:12px 10px;}
+  .man-box{gap:6px;}
+}
+@media(min-width:1800px){
+  .h1{font-size:clamp(72px,5.5vw,100px);}
+  .sub{font-size:clamp(18px,1.4vw,24px);}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<nav class="nav">
+  <div class="nav-logo">WAN · Lima ↔ Santiago</div>
+  <div class="nav-right">
+    <div class="nav-counter" id="counter">1 / 8</div>
+    <div class="nav-dots" id="navDots">
+      <div class="dot active"  onclick="go(0)"></div>
+      <div class="dot" onclick="go(1)"></div>
+      <div class="dot" onclick="go(2)"></div>
+      <div class="dot" onclick="go(3)"></div>
+      <div class="dot" onclick="go(4)"></div>
+      <div class="dot" onclick="go(5)"></div>
+      <div class="dot" onclick="go(6)"></div>
+      <div class="dot" onclick="go(7)"></div>
+    </div>
+  </div>
+</nav>
+
+<div class="deck">
+<div class="slides" id="slides">
+
+<!-- ══════════════════ SLIDE 0: INTRO ══════════════════ -->
+<section class="slide s0">
+  <div class="label">Proyecto · Red Corporativa Dual Ciudad</div>
+  <div class="h1">Dos oficinas.<br><em>Una sola red.</em></div>
+  <div class="sub">Lima y Santiago conectadas como si estuvieran en el mismo edificio — a miles de kilómetros.</div>
+
+  <div class="city-pair">
+    <!-- Lima -->
+    <div class="card city-card">
+      <div class="city-title">🇵🇪 Lima</div>
+      <div class="floors">
+        <div class="floor f-o">
+          <div class="floor-ico">🏢</div>
+          <div class="floor-info">
+            <div class="floor-name">Ventas</div>
+            <div class="floor-detail">12 computadoras · Piso 1</div>
+          </div>
+          <div class="floor-tag">VLAN 10</div>
+        </div>
+        <div class="floor f-b">
+          <div class="floor-ico">🖥️</div>
+          <div class="floor-info">
+            <div class="floor-name">Servicios & Servidores</div>
+            <div class="floor-detail">Servidor web · Wi-Fi</div>
+          </div>
+          <div class="floor-tag">VLAN 20</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WAN visual -->
+    <div class="wan-mid">
+      <div class="wan-tube wan-tube-main" style="position:relative">
+        <div class="pkt pkt-b" style="animation-delay:0s"></div>
+        <div class="pkt pkt-o" style="animation-delay:.8s"></div>
+      </div>
+      <div class="wan-badge">WAN</div>
+      <div class="wan-tube wan-tube-back" style="position:relative">
+        <div class="pkt pkt-g" style="animation-delay:.4s"></div>
+      </div>
+    </div>
+
+    <!-- Santiago -->
+    <div class="card city-card">
+      <div class="city-title">🇨🇱 Santiago</div>
+      <div class="floors">
+        <div class="floor f-g">
+          <div class="floor-ico">🏢</div>
+          <div class="floor-info">
+            <div class="floor-name">Personal</div>
+            <div class="floor-detail">24 computadoras · Piso 1</div>
+          </div>
+          <div class="floor-tag">VLAN 40</div>
+        </div>
+        <div class="floor f-p">
+          <div class="floor-ico">🖥️</div>
+          <div class="floor-info">
+            <div class="floor-name">Comercial & Servidores</div>
+            <div class="floor-detail">www.videoss.cl</div>
+          </div>
+          <div class="floor-tag">VLAN 50</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="hint" onclick="go(1)">↓</div>
+</section>
+
+<!-- ══════════════════ SLIDE 1: LAN ══════════════════ -->
+<section class="slide s1">
+  <div class="label">Nivel 1 · LAN</div>
+  <div class="h1">El <em>piso</em> de tu oficina</div>
+  <div class="sub">Todos en el mismo piso se hablan directo — sin pasar por ningún otro lugar.</div>
+
+  <div class="agrid">
+    <div class="acard">
+      <span class="acard-ico">🏢</span>
+      <div class="acard-title">Un piso = una LAN</div>
+      <div class="acard-desc">Las computadoras de Ventas comparten el mismo espacio virtual — como compañeros sentados cerca.</div>
+    </div>
+    <div class="acard">
+      <span class="acard-ico">🚪</span>
+      <div class="acard-title">Gateway = la puerta</div>
+      <div class="acard-desc">Para salir del piso necesitas pasar por la puerta. El gateway es esa puerta hacia el resto de la red.</div>
+    </div>
+    <div class="acard">
+      <span class="acard-ico">🔌</span>
+      <div class="acard-title">Switch = el pasillo</div>
+      <div class="acard-desc">Conecta todas las computadoras del piso entre sí — como un pasillo que une todas las oficinas.</div>
+    </div>
+  </div>
+
+  <div class="flow">
+    <div class="fnode">
+      <div class="fnode-ico">💻</div>
+      <div class="fnode-name">PC Ventas 1</div>
+      <div class="fnode-sub">192.168.10.10</div>
+    </div>
+    <div class="farrow">→</div>
+    <div class="fnode" style="border-color:rgba(34,197,94,.3)">
+      <div class="fnode-ico">🔌</div>
+      <div class="fnode-name">Switch Ventas</div>
+      <div class="fnode-sub">VLAN 10</div>
+    </div>
+    <div class="farrow">→</div>
+    <div class="fnode" style="border-color:rgba(249,115,22,.3)">
+      <div class="fnode-ico">🚪</div>
+      <div class="fnode-name">Gateway HSRP</div>
+      <div class="fnode-sub">192.168.10.1</div>
+    </div>
+    <div class="fbadge">✓ 0% pérdida</div>
+  </div>
+  <div class="hint" onclick="go(2)">↓</div>
+</section>
+
+<!-- ══════════════════ SLIDE 2: MAN ══════════════════ -->
+<section class="slide s2">
+  <div class="label">Nivel 2 · MAN</div>
+  <div class="h1">El <em>edificio</em> completo</div>
+  <div class="sub">Pisos distintos del mismo edificio — Ventas llega al servidor aunque estén en áreas separadas.</div>
+
+  <div class="agrid" style="margin-bottom:clamp(16px,2.5vh,28px)">
+    <div class="acard">
+      <span class="acard-ico">🏗️</span>
+      <div class="acard-title">MAN = el edificio</div>
+      <div class="acard-desc">Ventas en piso 1, servidores en piso 2. La MAN conecta todos los pisos de la empresa.</div>
+    </div>
+    <div class="acard">
+      <span class="acard-ico">🛗</span>
+      <div class="acard-title">Router = el ascensor</div>
+      <div class="acard-desc">Para ir de un piso a otro necesitas el ascensor. El router mueve datos entre áreas separadas.</div>
+    </div>
+    <div class="acard">
+      <span class="acard-ico">🗂️</span>
+      <div class="acard-title">VLAN = departamento</div>
+      <div class="acard-desc">Ventas, Servicios, Personal — cada departamento tiene su propio "piso virtual" aislado.</div>
+    </div>
+  </div>
+
+  <div class="man-box">
+    <div class="man-city">
+      <div class="man-city-label">🇵🇪 Lima</div>
+      <div class="man-floor mf-o">🏢 VLAN 10 · Ventas</div>
+      <div class="man-floor mf-b">🖥️ VLAN 20 · Servidores</div>
+    </div>
+    <div class="man-lift">
+      <div class="man-line"></div>
+      <div class="man-lift-ico">🛗</div>
+      <div class="man-lift-label">Router</div>
+      <div class="man-line"></div>
+    </div>
+    <div class="man-city" style="align-items:flex-end">
+      <div class="man-city-label" style="text-align:right">🇨🇱 Santiago</div>
+      <div class="man-floor mf-g">🏢 VLAN 40 · Personal</div>
+      <div class="man-floor mf-p">🖥️ VLAN 50 · Comercial</div>
+    </div>
+  </div>
+  <div class="hint" onclick="go(3)">↓</div>
+</section>
+
+<!-- ══════════════════ SLIDE 3: WAN ══════════════════ -->
+<section class="slide s3">
+  <div class="label">Nivel 3 · WAN</div>
+  <div class="h1">La <em>autopista</em> entre países</div>
+  <div class="sub">Lima y Santiago unidos por una autopista de datos — con carril de emergencia siempre listo.</div>
+
+  <div class="road-scene">
+    <div class="road-row">
+      <div class="city-node">
+        <div class="city-node-ico">🇵🇪</div>
+        <div class="city-node-name">Lima</div>
+        <div class="city-node-sub">192.168.10.0/24</div>
+      </div>
+      <div class="roads-col">
+        <div class="road road-main">
+          <div class="road-dot"></div>
+          <div class="road-lbl">Autopista principal</div>
+          <div class="road-tag">10.0.0.0/30</div>
+          <div class="pkt-slide"></div>
+        </div>
+        <div class="road road-back">
+          <div class="road-dot"></div>
+          <div class="road-lbl">Carril de emergencia</div>
+          <div class="road-tag">En espera</div>
+        </div>
+      </div>
+      <div class="city-node">
+        <div class="city-node-ico">🇨🇱</div>
+        <div class="city-node-name">Santiago</div>
+        <div class="city-node-sub">192.168.40.0/24</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:clamp(8px,1.5vw,14px);justify-content:center;flex-wrap:wrap">
+      <div class="card" style="text-align:center;min-width:clamp(110px,14vw,155px)">
+        <div style="font-size:clamp(20px,2.5vw,30px);margin-bottom:6px">🚛</div>
+        <div style="font-size:clamp(11px,1.1vw,14px);font-weight:600">Datos en tránsito</div>
+        <div style="font-size:clamp(9px,.9vw,11px);color:var(--muted);margin-top:3px">Lima → Santiago · &lt;1 ms</div>
+      </div>
+      <div class="card" style="text-align:center;min-width:clamp(110px,14vw,155px)">
+        <div style="font-size:clamp(20px,2.5vw,30px);margin-bottom:6px">🛃</div>
+        <div style="font-size:clamp(11px,1.1vw,14px);font-weight:600">Router WAN = peaje</div>
+        <div style="font-size:clamp(9px,.9vw,11px);color:var(--muted);margin-top:3px">Controla el tráfico entre países</div>
+      </div>
+      <div class="card" style="text-align:center;min-width:clamp(110px,14vw,155px)">
+        <div style="font-size:clamp(20px,2.5vw,30px);margin-bottom:6px">↔️</div>
+        <div style="font-size:clamp(11px,1.1vw,14px);font-weight:600">Bidireccional</div>
+        <div style="font-size:clamp(9px,.9vw,11px);color:var(--muted);margin-top:3px">Santiago también inicia contacto</div>
+      </div>
+    </div>
+  </div>
+  <div class="hint" onclick="go(4)">↓</div>
+</section>
+
+<!-- ══════════════════ SLIDE 4: DNS ══════════════════ -->
+<section class="slide s4">
+  <div class="label">Servicios · DNS & HTTP</div>
+  <div class="h1">La <em>agenda</em> de internet</div>
+  <div class="sub">El DNS convierte nombres en direcciones — como buscar un contacto en tu teléfono en lugar de marcar el número.</div>
+
+  <div class="dns-list">
+    <div class="dns-step">
+      <div class="dns-num" style="background:rgba(168,85,247,.15);color:var(--purple)">1</div>
+      <div class="dns-ico">⌨️</div>
+      <div class="dns-txt">Escribes <strong>www.videosl.com</strong> en el navegador</div>
+    </div>
+    <div class="dns-step">
+      <div class="dns-num" style="background:rgba(59,130,246,.15);color:var(--blue)">2</div>
+      <div class="dns-ico">📖</div>
+      <div class="dns-txt">El <strong>servidor DNS</strong> busca en su agenda: <strong>"ese nombre es 192.168.20.100"</strong></div>
+    </div>
+    <div class="dns-step">
+      <div class="dns-num" style="background:rgba(249,115,22,.15);color:var(--orange)">3</div>
+      <div class="dns-ico">🌐</div>
+      <div class="dns-txt">El navegador carga la página automáticamente — sin que escribas ningún número</div>
+    </div>
+    <div class="dns-step">
+      <div class="dns-num" style="background:rgba(34,197,94,.15);color:var(--green)">4</div>
+      <div class="dns-ico">🔗</div>
+      <div class="dns-txt">Desde Lima también puedes abrir <strong>www.videoss.cl</strong> — la página de Santiago — cruzando la WAN</div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:clamp(10px,1.5vw,16px);margin-top:clamp(12px,2vh,20px);flex-wrap:wrap;justify-content:center">
+    <div class="card" style="display:flex;align-items:center;gap:10px;padding:clamp(10px,1.5vh,14px) clamp(14px,2vw,20px)">
+      <span style="font-size:clamp(18px,2.2vw,26px)">🇵🇪</span>
+      <div>
+        <div style="font-size:clamp(11px,1.1vw,13px);font-weight:700">www.videosl.com</div>
+        <div style="font-family:monospace;font-size:clamp(9px,.9vw,11px);color:var(--muted)">192.168.20.100</div>
+      </div>
+    </div>
+    <div class="card" style="display:flex;align-items:center;gap:10px;border-color:rgba(168,85,247,.2);padding:clamp(10px,1.5vh,14px) clamp(14px,2vw,20px)">
+      <span style="font-size:clamp(18px,2.2vw,26px)">🇨🇱</span>
+      <div>
+        <div style="font-size:clamp(11px,1.1vw,13px);font-weight:700">www.videoss.cl</div>
+        <div style="font-family:monospace;font-size:clamp(9px,.9vw,11px);color:var(--muted)">192.168.50.100</div>
+      </div>
+    </div>
+  </div>
+  <div class="hint" onclick="go(5)">↓</div>
+</section>
+
+<!-- ══════════════════ SLIDE 5: HSRP ══════════════════ -->
+<section class="slide s5">
+  <div class="label">Redundancia LAN · HSRP</div>
+  <div class="h1">El portero <em>nunca duerme</em></div>
+  <div class="sub">Dos routers. Si uno falla, el otro toma el control en menos de 2 segundos — nadie lo nota.</div>
+
+  <div class="hsrp-wrap">
+    <div class="hsrp-row">
+      <div class="rbox rbox-active" id="rA">
+        <div class="rbox-ico" id="rA-ico">🔐</div>
+        <div class="rbox-name">Router Activo</div>
+        <div class="rbox-st st-active" id="rA-st">ACTIVO</div>
+        <div class="rbox-pri">Prioridad 110</div>
+      </div>
+      <div class="hsrp-mid">
+        <div class="hsrp-arr lit" id="hsArrow">⇄</div>
+        <div class="hsrp-midlbl">comparten IP virtual</div>
+      </div>
+      <div class="rbox rbox-standby" id="rB">
+        <div class="rbox-ico" id="rB-ico">💤</div>
+        <div class="rbox-name">Router Standby</div>
+        <div class="rbox-st st-standby" id="rB-st">EN ESPERA</div>
+        <div class="rbox-pri">Prioridad 100</div>
+      </div>
+    </div>
+
+    <div class="vip-box">
+      <div class="vip-label">IP que ven todos los usuarios</div>
+      <div class="vip-addr">192.168.10.1</div>
+      <div class="vip-sub">Esta dirección nunca cambia, sin importar qué router esté activo</div>
+    </div>
+
+    <div class="hsrp-msg" id="hsMsg"></div>
+    <button class="btn" id="hsBtn" onclick="doHSRP()">⚡ Simular fallo del router activo</button>
+  </div>
+  <div class="hint" onclick="go(6)">↓</div>
+</section>
+
+<!-- ══════════════════ SLIDE 6: WAN FAILOVER ══════════════════ -->
+<section class="slide s6">
+  <div class="label">Redundancia WAN · Rutas Flotantes</div>
+  <div class="h1">El GPS <em>recalcula</em> solo</div>
+  <div class="sub">Si la autopista principal se corta, el sistema encuentra el camino alternativo automáticamente.</div>
+
+  <div class="road-scene">
+    <div class="road-row">
+      <div class="city-node">
+        <div class="city-node-ico">🇵🇪</div>
+        <div class="city-node-name">Lima</div>
+      </div>
+      <div class="roads-col">
+        <div class="road road-main" id="wMain">
+          <div class="road-dot"></div>
+          <div class="road-lbl">Autopista principal</div>
+          <div class="road-tag" id="wMainTag">Activa</div>
+          <div class="pkt-slide" id="wMainPkt"></div>
+        </div>
+        <div class="road road-back" id="wBack">
+          <div class="road-dot"></div>
+          <div class="road-lbl">Ruta de respaldo</div>
+          <div class="road-tag" id="wBackTag">En espera</div>
+        </div>
+      </div>
+      <div class="city-node">
+        <div class="city-node-ico">🇨🇱</div>
+        <div class="city-node-name">Santiago</div>
+      </div>
+    </div>
+
+    <div class="hsrp-msg" id="wMsg" style="max-width:min(500px,96vw)"></div>
+    <button class="btn" id="wBtn" onclick="doWAN()">🔌 Cortar autopista principal</button>
+  </div>
+  <div class="hint" onclick="go(7)">↓</div>
+</section>
+
+<!-- ══════════════════ SLIDE 7: WIFI + RESUMEN ══════════════════ -->
+<section class="slide s7">
+  <div class="label">Wi-Fi · Resumen</div>
+  <div class="h1">Sin cables. <em>Sin límites.</em></div>
+
+  <div class="wifi-row">
+    <div class="wdev">
+      <div class="wdev-ico">💻</div>
+      <div class="wdev-name">Laptop visitante</div>
+      <div class="wdev-sub">WPA2-PSK</div>
+    </div>
+    <div class="warr">→</div>
+    <div class="wdev">
+      <div class="waves">
+        <div class="wave"></div>
+        <div class="wave"></div>
+        <div class="wave"></div>
+        <div class="wave-ico">📡</div>
+      </div>
+      <div class="wdev-name">AP CasaAbierta</div>
+      <div class="wdev-sub">192.168.20.2</div>
+    </div>
+    <div class="warr">→</div>
+    <div class="wdev">
+      <div class="wdev-ico">🌐</div>
+      <div class="wdev-name">Red Lima</div>
+      <div class="wdev-sub">VLAN 20</div>
+    </div>
+    <div class="warr">→</div>
+    <div class="wdev">
+      <div class="wdev-ico">🖥️</div>
+      <div class="wdev-name">www.videosl.com</div>
+      <div class="wdev-sub">Acceso completo</div>
+    </div>
+  </div>
+
+  <div class="sgrid">
+    <div class="scard">
+      <div class="scard-ico">📶</div>
+      <div class="scard-title">Pérdida de paquetes</div>
+      <div class="scard-num">0%</div>
+      <div class="scard-sub">en estado estable</div>
+    </div>
+    <div class="scard">
+      <div class="scard-ico">⚡</div>
+      <div class="scard-title">Failover HSRP</div>
+      <div class="scard-num">&lt;2s</div>
+      <div class="scard-sub">recuperación automática</div>
+    </div>
+    <div class="scard">
+      <div class="scard-ico">🌐</div>
+      <div class="scard-title">Servidores web</div>
+      <div class="scard-num">2</div>
+      <div class="scard-sub">Lima y Santiago con DNS propio</div>
+    </div>
+    <div class="scard">
+      <div class="scard-ico">🛡️</div>
+      <div class="scard-title">Seguridad Wi-Fi</div>
+      <div class="scard-num" style="font-size:clamp(15px,2vw,24px)">WPA2</div>
+      <div class="scard-sub">VLAN separada · acceso controlado</div>
+    </div>
+    <div class="scard">
+      <div class="scard-ico">🔄</div>
+      <div class="scard-title">WAN redundante</div>
+      <div class="scard-num">2</div>
+      <div class="scard-sub">enlaces con failover automático</div>
+    </div>
+    <div class="scard">
+      <div class="scard-ico">✅</div>
+      <div class="scard-title">Pruebas exitosas</div>
+      <div class="scard-num" style="color:var(--orange)">100%</div>
+      <div class="scard-sub">todas las demos pasadas</div>
+    </div>
+  </div>
+
+  <div class="status-badge">
+    <div class="pulse"></div>
+    Red operativa · Lima ↔ Santiago
+  </div>
+</section>
+
+</div><!-- /slides -->
+</div><!-- /deck -->
+
+<script>
+/* ── PARTICLES BG ── */
+(function(){
+  const c=document.getElementById('bgCanvas');
+  const ctx=c.getContext('2d');
+  let W,H,pts=[];
+  function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;}
+  resize();window.addEventListener('resize',resize);
+  function mk(){
+    pts=[];
+    const n=Math.min(Math.floor(W*H/14000),90);
+    for(let i=0;i<n;i++)pts.push({
+      x:Math.random()*W,y:Math.random()*H,
+      vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,
+      r:Math.random()*1.5+.5
+    });
+  }
+  mk();window.addEventListener('resize',mk);
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0)p.x=W;if(p.x>W)p.x=0;
+      if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle='rgba(59,130,246,.55)';ctx.fill();
+    });
+    pts.forEach((a,i)=>pts.slice(i+1).forEach(b=>{
+      const d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(d<120){
+        ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+        ctx.strokeStyle=`rgba(59,130,246,${(1-d/120)*.18})`;
+        ctx.lineWidth=.6;ctx.stroke();
+      }
+    }));
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ── SLIDE ENGINE ── */
+const slidesEl=document.getElementById('slides');
+const dots=document.querySelectorAll('.dot');
+const counter=document.getElementById('counter');
+let cur=0,total=8,locked=false;
+
+function go(n){
+  if(n<0||n>=total)return;
+  cur=n;
+  slidesEl.style.transform=`translateY(${-n*100}vh)`;
+  dots.forEach((d,i)=>{
+    d.classList.remove('active','done');
+    if(i===cur)d.classList.add('active');
+    else if(i<cur)d.classList.add('done');
+  });
+  counter.textContent=`${cur+1} / ${total}`;
+  locked=true;setTimeout(()=>locked=false,700);
+}
+
+/* keyboard */
+document.addEventListener('keydown',e=>{
+  if(locked)return;
+  if(e.key==='ArrowDown'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(cur+1);}
+  if(e.key==='ArrowUp'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+});
+
+/* wheel */
+let wt=0;
+document.addEventListener('wheel',e=>{
+  if(locked)return;
+  e.preventDefault();
+  const now=Date.now();
+  if(now-wt<600)return;
+  wt=now;
+  if(e.deltaY>0)go(cur+1);else go(cur-1);
+},{passive:false});
+
+/* touch swipe */
+let ty=0;
+document.addEventListener('touchstart',e=>ty=e.touches[0].clientY,{passive:true});
+document.addEventListener('touchend',e=>{
+  if(locked)return;
+  const dy=ty-e.changedTouches[0].clientY;
+  if(Math.abs(dy)>45){
+    if(dy>0)go(cur+1);else go(cur-1);
+  }
+},{passive:true});
+
+/* ── HSRP DEMO ── */
+let hsRunning=false;
+function doHSRP(){
+  if(hsRunning)return;
+  hsRunning=true;
+  const btn=document.getElementById('hsBtn');
+  const rA=document.getElementById('rA');
+  const rB=document.getElementById('rB');
+  const rAico=document.getElementById('rA-ico');
+  const rBico=document.getElementById('rB-ico');
+  const rAst=document.getElementById('rA-st');
+  const rBst=document.getElementById('rB-st');
+  const arr=document.getElementById('hsArrow');
+  const msg=document.getElementById('hsMsg');
+  btn.disabled=true;
+
+  msg.textContent='⏳ Enviando 100 mensajes a 192.168.10.1…';
+
+  setTimeout(()=>{
+    rA.className='rbox rbox-dead';
+    rAico.textContent='💀';
+    rAst.textContent='FALLIDO';
+    rAst.className='rbox-st st-fail';
+    arr.classList.remove('lit');
+    msg.innerHTML='⚠️ Router activo <strong style="color:var(--red)">caído</strong> — detectando fallo…';
+  },1800);
+
+  setTimeout(()=>{
+    rB.className='rbox rbox-hero';
+    rBico.textContent='🦸';
+    rBst.textContent='TOMANDO CONTROL';
+    rBst.className='rbox-st st-hero';
+    arr.classList.add('lit');
+    msg.innerHTML='🔄 Router standby detecta el fallo y <strong style="color:var(--yellow)">asume el control…</strong>';
+  },3300);
+
+  setTimeout(()=>{
+    rBst.textContent='ACTIVO';
+    msg.innerHTML='✅ <strong style="color:var(--green)">99 de 100 mensajes llegaron.</strong> El sistema se recuperó solo en menos de 2 segundos — sin que nadie hiciera nada.';
+  },4600);
+
+  setTimeout(()=>{
+    rA.className='rbox rbox-standby';
+    rAico.textContent='💤';
+    rAst.textContent='EN ESPERA';
+    rAst.className='rbox-st st-standby';
+    rB.className='rbox rbox-standby';
+    rBico.textContent='💤';
+    rBst.textContent='EN ESPERA';
+    rBst.className='rbox-st st-standby';
+  },6200);
+
+  setTimeout(()=>{
+    rA.className='rbox rbox-active';
+    rAico.textContent='🔐';
+    rAst.textContent='ACTIVO';
+    rAst.className='rbox-st st-active';
+    rB.className='rbox rbox-standby';
+    rBico.textContent='💤';
+    rBst.textContent='EN ESPERA';
+    rBst.className='rbox-st st-standby';
+    arr.classList.add('lit');
+    msg.innerHTML='💡 Router principal restaurado. El portero de guardia vuelve al puesto secundario — listo para la próxima emergencia.';
+    btn.disabled=false;
+    btn.textContent='⚡ Repetir demo';
+    hsRunning=false;
+  },7800);
+}
+
+/* ── WAN FAILOVER DEMO ── */
+let wRunning=false;
+function doWAN(){
+  if(wRunning)return;
+  wRunning=true;
+  const btn=document.getElementById('wBtn');
+  const main=document.getElementById('wMain');
+  const back=document.getElementById('wBack');
+  const mTag=document.getElementById('wMainTag');
+  const bTag=document.getElementById('wBackTag');
+  const pkt=document.getElementById('wMainPkt');
+  const msg=document.getElementById('wMsg');
+  btn.disabled=true;
+
+  msg.textContent='⏳ Enviando tráfico Lima → Santiago…';
+
+  setTimeout(()=>{
+    main.className='road road-cut';
+    mTag.textContent='✕ Cortada';
+    pkt.style.display='none';
+    msg.innerHTML='⚠️ Autopista principal <strong style="color:var(--red)">cortada</strong> — buscando ruta alternativa…';
+  },1600);
+
+  setTimeout(()=>{
+    back.className='road road-live';
+    bTag.textContent='✓ Activa';
+    msg.innerHTML='✅ <strong style="color:var(--green)">Ruta de respaldo activada automáticamente.</strong> El GPS recalculó solo — el tráfico fluye sin interrupciones.';
+  },3000);
+
+  setTimeout(()=>{
+    main.className='road road-main';
+    mTag.textContent='Activa';
+    pkt.style.display='';
+    back.className='road road-back';
+    bTag.textContent='En espera';
+    msg.innerHTML='💡 Autopista principal restaurada. El carril de emergencia queda en espera — como un bombero que vuelve al cuartel.';
+    btn.disabled=false;
+    btn.textContent='🔌 Repetir demo';
+    wRunning=false;
+  },5400);
+}
+</script>
+</body>
+</html>
